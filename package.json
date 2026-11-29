@@ -5,7 +5,7 @@
   "description": "Internet (HLS) channels inside the stock Live TV app of rooted LG webOS TVs",
   "license": "MIT",
   "scripts": {
-    "test": "node --test \"test/*.test.js\"",
+    "test": "node --test test/*.test.js",
     "lint": "eslint .",
     "check": "npm run lint && npm test"
   },
@@ -15,6 +15,6 @@
     "globals": "^15.14.0"
   },
   "engines": {
-    "node": ">=18"
+    "node": ">=20"
   }
 }

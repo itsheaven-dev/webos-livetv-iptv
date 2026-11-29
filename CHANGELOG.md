@@ -18,7 +18,7 @@ First public release.
   demuxer, memory watchdog.
 - M3U/M3U8 import with conflict-free numbering, logos and groups.
 - `install.sh`, `update.sh`, `uninstall.sh`, `rollback.sh`, `diagnose.sh` and the `iptv-bridge` CLI.
-- Unit tests, on-device zap test, CI (lint, tests on node 18/20/22, shellcheck, busybox syntax check).
+- Unit tests, on-device zap test, CI (lint, tests on node 20/22/24, shellcheck, busybox syntax check).
 - Release archives with a published sha256; `update.sh` verifies it and refuses plain http.
 
 ### Security
