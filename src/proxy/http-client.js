@@ -24,11 +24,28 @@ function installSystemCa(bundlePath) {
   return certs.length;
 }
 
+// options: userAgent, log, timeoutMs, maxSockets (per host, default 2),
+//          paceBps (bytes/s per download after paceBurst bytes, 0 = off), paceBurst (default 1 MB)
 function createClient(options) {
   var log = options.log || function () {};
-  var agentOpts = { keepAlive: true, keepAliveMsecs: 15000, maxSockets: options.maxSockets || 4 };
+  var agentOpts = { keepAlive: true, keepAliveMsecs: 15000, maxSockets: options.maxSockets || 2, maxFreeSockets: 1 };
   var agents = { 'http:': new http.Agent(agentOpts), 'https:': new https.Agent(agentOpts) };
   var timeoutMs = options.timeoutMs || 12000;
+  var paceBps = options.paceBps || 0, paceBurst = options.paceBurst === undefined ? 1048576 : options.paceBurst;
+  var hostUse = Object.create(null); // hostname -> last request time
+
+  // node 0.12 never times out idle kept-alive sockets: close the ones to hosts not used for `idleMs`.
+  function closeIdle(idleMs) {
+    var now = Date.now(), closed = 0;
+    Object.keys(agents).forEach(function (k) {
+      var free = agents[k].freeSockets || {};
+      Object.keys(free).forEach(function (name) {
+        if (now - (hostUse[name.split(':')[0]] || 0) <= idleMs) return;
+        (free[name] || []).slice().forEach(function (s) { s.destroy(); closed++; });
+      });
+    });
+    return closed;
+  }
 
   // GET into a single buffer of the announced size (no chunk list + concat copy).
   // A hard deadline covers the whole request: node 0.12 never arms req.setTimeout on reused sockets.
@@ -46,6 +63,7 @@ function createClient(options) {
       cb(err, a, b, c);
     }
     deadline = setTimeout(function () { finish(new Error('timeout')); }, timeoutMs);
+    hostUse[p.hostname] = t0;
     req = (p.protocol === 'https:' ? https : http).request({
       hostname: p.hostname, port: p.port, path: p.path, method: 'GET', agent: agents[p.protocol],
       headers: { 'User-Agent': options.userAgent, 'Accept': '*/*' }
@@ -60,13 +78,22 @@ function createClient(options) {
         return;
       }
       var len = +res.headers['content-length'] || 0;
-      var body = len > 0 && len <= MAX_BODY ? allocBuffer(len) : null, chunks = [], n = 0;
+      var body = len > 0 && len <= MAX_BODY ? allocBuffer(len) : null, chunks = [], n = 0, tBody = Date.now();
       res.on('data', function (c) {
         if (done) return;
         if (body && n + c.length <= len) c.copy(body, n);
         else { if (body) { chunks.push(body.slice(0, n)); body = null; } chunks.push(c); }
         n += c.length;
-        if (n > MAX_BODY) finish(new Error('response too large'));
+        if (n > MAX_BODY) return finish(new Error('response too large'));
+        // Pacing: when ahead of paceBps, stop reading for a moment; TCP flow control slows the sender, which
+        // turns full-speed bursts into a steady stream that weak Wi-Fi routers cope with better.
+        if (paceBps) {
+          var ahead = n - paceBurst - paceBps * (Date.now() - tBody) / 1000;
+          if (ahead > 0) {
+            res.pause();
+            setTimeout(function () { if (!done) res.resume(); }, Math.min(1000, Math.ceil(ahead * 1000 / paceBps)));
+          }
+        }
       });
       // node 0.12 ends the response normally when the connection drops mid-body: check the length
       res.on('aborted', function () { finish(new Error('connection lost')); });
@@ -90,6 +117,7 @@ function createClient(options) {
   }
 
   // Races one extra attempt per entry of `hedgeAt` (ms) when the first is slow; first success wins.
+  // A failed attempt is retried once even with an empty `hedgeAt`.
   function hedgedFetch(u, hedgeAt, cb) {
     var finished = false, attempts = [], failed = 0, timers = [];
     function finish() { finished = true; timers.forEach(clearTimeout); }
@@ -98,7 +126,7 @@ function createClient(options) {
         if (finished) return;
         if (err) {
           failed++;
-          if (attempts.length <= hedgeAt.length) return start('retry');
+          if (attempts.length <= Math.max(1, hedgeAt.length)) return start('retry');
           if (failed >= attempts.length) { finish(); cb(err); }
           return;
         }
@@ -118,7 +146,7 @@ function createClient(options) {
     return { abort: function () { if (!finished) { finish(); attempts.forEach(function (x) { x.abort(); }); } } };
   }
 
-  return { fetch: fetch, hedgedFetch: hedgedFetch };
+  return { fetch: fetch, hedgedFetch: hedgedFetch, closeIdle: closeIdle };
 }
 
 module.exports = { createClient: createClient, installSystemCa: installSystemCa };

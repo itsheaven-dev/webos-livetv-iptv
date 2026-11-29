@@ -3,6 +3,23 @@
 All notable changes to this project are documented here. The format follows
 [Keep a Changelog](https://keepachangelog.com/en/1.1.0/) and the project uses [Semantic Versioning](https://semver.org/).
 
+## [0.1.1] - 2026-11-29
+
+### Fixed
+- Wi-Fi of the whole home network dropping for about a minute while watching. The cause was bursts of new
+  connections to many hosts, which some routers do not survive: variant lookups for every channel right after the
+  proxy started, and neighbour warm-ups while flipping through channels.
+
+### Changed
+- Start-up variant lookups run one channel every 15 s and only while nothing plays (`prewarmIntervalMs`).
+- Neighbour warm-up waits until the viewer stays on a channel for 8 s (`zapSettleMs`).
+- At most 2 connections per host (`maxSockets`); idle kept-alive connections are closed after 20 s (`idleSocketMs`).
+- Parallel duplicate downloads are off by default (`hedgeMs: []`); a failed download is still retried once.
+- Segment downloads are paced to 12 Mbit/s after the first megabyte (`paceKbps`, 0 = off).
+
+### Docs
+- Troubleshooting entries for router Wi-Fi drops and geo-blocked sources that play a slate.
+
 ## [0.1.0] - 2026-11-29
 
 First public release.

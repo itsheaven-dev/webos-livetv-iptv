@@ -1,6 +1,6 @@
 {
   "name": "webos-livetv-iptv",
-  "version": "0.1.0",
+  "version": "0.1.1",
   "private": true,
   "description": "Internet (HLS) channels inside the stock Live TV app of rooted LG webOS TVs",
   "license": "MIT",

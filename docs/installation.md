@@ -68,7 +68,12 @@ Existing internet channels keep their numbers when you import again.
 | `cacheMB` | 10 | segment cache limit |
 | `rssSoftMB` / `rssHardMB` | 48 / 110 | proxy restarts when idle above the soft limit, at once above the hard limit |
 | `window`, `holdback`, `prefetchAhead` | 3, 1, 2 | live window, hidden live-edge segments, segments fetched ahead |
-| `hedgeMs` | [2500] | start a parallel request when a download takes longer than this (number or up to 3 numbers) |
+| `hedgeMs` | [] | start a parallel request when a download takes longer than this (number or up to 3 numbers); off by default |
+| `paceKbps` | 12000 | per-download rate limit after a 1 MB burst, in kbit/s; 0 = unlimited |
+| `maxSockets` | 2 | parallel connections per upstream host |
+| `idleSocketMs` | 20000 | close kept-alive connections to hosts that were not used for this long |
+| `zapSettleMs` | 8000 | neighbouring channels are warmed up only after the viewer stays on a channel this long |
+| `prewarmIntervalMs` | 15000 | start-up variant lookups run one channel per interval, only while nothing plays |
 | `debug` | false | enables the test hook used by `test/device/zap-test.sh` |
 
 Invalid values fall back to their defaults and are listed by `iptv-bridge detect`. A channel entry in

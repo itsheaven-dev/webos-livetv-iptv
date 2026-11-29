@@ -17,9 +17,16 @@ var INTEGERS = {
   window: [3, 2, 10],                 // live segments exposed to the player
   holdback: [1, 0, 3],                // newest segments hidden from the player and prefetched instead
   prefetchAhead: [2, 1, 6],
-  servedKeepMs: [8000, 1000, 60000]   // the LG pipeline requests every segment twice
+  servedKeepMs: [8000, 1000, 60000],  // the LG pipeline requests every segment twice
+  // Connection hygiene. Some home routers drop Wi-Fi for every client when one device opens many new
+  // connections to many hosts in a short time, so the proxy keeps its footprint small by default.
+  maxSockets: [2, 1, 8],              // parallel connections per upstream host
+  idleSocketMs: [20000, 2000, 120000], // close kept-alive connections to hosts unused for this long
+  zapSettleMs: [8000, 0, 60000],      // neighbour warm-up starts only after the viewer stays this long on a channel
+  prewarmIntervalMs: [15000, 200, 600000], // background variant lookups at start-up, one per interval, only while idle
+  paceKbps: [12000, 0, 1000000]       // per-download rate limit after a 1 MB burst; 0 disables pacing
 };
-var DEFAULT_HEDGE = [2500];
+var DEFAULT_HEDGE = [];               // parallel duplicate downloads are off by default; e.g. [2500] enables one
 
 function readJson(file, fallback) {
   try { return JSON.parse(fs.readFileSync(file, 'utf8')); } catch (e) { return fallback; }
@@ -47,7 +54,7 @@ function parseConfig(user) {
   });
   var hedge = user.hedgeMs === undefined ? DEFAULT_HEDGE : (typeof user.hedgeMs === 'number' ? [user.hedgeMs] : user.hedgeMs);
   if (Array.isArray(hedge) && hedge.length <= 3 && hedge.every(function (x) { return validInt(x, [0, 200, 30000]); })) cfg.hedgeMs = hedge;
-  else { cfg.hedgeMs = DEFAULT_HEDGE; warnings.push('hedgeMs must be up to three integers between 200 and 30000'); }
+  else { cfg.hedgeMs = DEFAULT_HEDGE; warnings.push('hedgeMs must be a list of up to three integers between 200 and 30000'); }
   if (cfg.rssHardMB <= cfg.rssSoftMB) { cfg.rssHardMB = cfg.rssSoftMB * 2; warnings.push('rssHardMB must be above rssSoftMB'); }
   cfg.debug = user.debug === true;
   return { config: cfg, warnings: warnings };

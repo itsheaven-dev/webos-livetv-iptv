@@ -29,7 +29,7 @@ function appendCapped(file, line) {
 function log(o) { o.t = Date.now(); appendCapped(LOG_FILE, JSON.stringify(o)); }
 
 var caCount = httpClient.installSystemCa();
-var client = httpClient.createClient({ userAgent: USER_AGENT, log: log });
+var client = httpClient.createClient({ userAgent: USER_AGENT, log: log, maxSockets: cfg.maxSockets, paceBps: cfg.paceKbps * 125 });
 
 // Lookup tables keyed by request data never inherit from Object.prototype ("constructor", "__proto__").
 function dict() { return Object.create(null); }
@@ -45,7 +45,7 @@ function loadChannels() {
 loadChannels();
 
 // ---- state ----
-var activeKey = null, activeAt = 0;
+var activeKey = null, activeAt = 0, zapAt = 0;
 var variants = dict();      // key -> { list, chosen, at, cap }
 var stepDown = dict();      // key -> bandwidth cap learned from slow downloads (applied at the next tune)
 var slowStreak = dict();
@@ -133,7 +133,7 @@ function release(reason) {
 function servePlaylist(key, res) {
   var t0 = Date.now();
   var zapping = activeKey !== key || t0 - activeAt > ACTIVE_IDLE;
-  if (zapping) { log({ ev: 'zap', key: key, from: activeKey }); cache.dropExcept(key, 'zap'); gcSoon(); }
+  if (zapping) { log({ ev: 'zap', key: key, from: activeKey }); cache.dropExcept(key, 'zap'); gcSoon(); zapAt = t0; }
   activeKey = key;
   activeAt = t0;
 
@@ -251,15 +251,22 @@ var server = http.createServer(function (req, res) {
 server.on('error', function (e) { log({ ev: 'listen_error', err: String(e.message || e) }); process.exit(2); });
 server.listen(cfg.port, '127.0.0.1', function () {
   log({ ev: 'ready', port: cfg.port, channels: order.length, ca: caCount, configWarnings: parsedConfig.warnings });
-  // Resolve variants up front (master playlists only) so a zap needs a single playlist round trip.
+  // Resolve variants (master playlists only) in the background so a zap needs a single playlist round trip.
+  // Slowly and only while nothing plays: a burst of connections to dozens of hosts can knock some routers' Wi-Fi out.
   var i = 0;
-  (function next() { if (i < order.length) resolveVariant(order[i++], function () { setTimeout(next, 200); }); })();
+  (function next() {
+    if (i >= order.length) return;
+    if (activeKey) return setTimeout(next, cfg.prewarmIntervalMs);
+    resolveVariant(order[i++], function () { setTimeout(next, cfg.prewarmIntervalMs); });
+  })();
 });
 
 // ---- housekeeping ----
-// Neighbour warm-up only while the playing channel has nothing to download, one request per channel at a time.
+// Neighbour warm-up only once the viewer has settled on a channel (not while flipping through channels), while the
+// playing channel has nothing to download, one request per channel at a time.
 setInterval(function () {
-  if (!activeKey || Date.now() - activeAt > ACTIVE_IDLE || cache.stats().active) return;
+  var now = Date.now();
+  if (!activeKey || now - activeAt > ACTIVE_IDLE || now - zapAt < cfg.zapSettleMs || cache.stats().active) return;
   var i = order.indexOf(activeKey);
   [order[i + 1], order[i - 1]].forEach(function (k) {
     if (!k || !channels[k] || warming[k]) return;
@@ -272,6 +279,7 @@ setInterval(function () {
   var now = Date.now();
   if (activeKey && now - activeAt > ACTIVE_IDLE) { log({ ev: 'idle', key: activeKey }); release('idle'); }
   cache.expire();
+  client.closeIdle(cfg.idleSocketMs);
   [issued, served].forEach(function (map) {
     Object.keys(map).forEach(function (k) { if (now - map[k] > ISSUED_TTL) delete map[k]; });
   });

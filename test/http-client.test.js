@@ -61,6 +61,52 @@ test('follows redirects and reports HTTP errors', async () => {
   server.close();
 });
 
+test('paces a download to the configured rate', async () => {
+  const size = 600 * 1024;
+  const server = await serve((req, res) => { res.writeHead(200, { 'Content-Length': size }); res.end(Buffer.alloc(size)); });
+  // 300 KB/s after a 100 KB burst: 600 KB needs at least ~1.6 s
+  const client = createClient({ userAgent: 't', timeoutMs: 10000, paceBps: 300 * 1024, paceBurst: 100 * 1024 });
+  const t0 = Date.now();
+  const r = await get(client, 'http://127.0.0.1:' + server.address().port + '/big');
+  assert.equal(r.err, null);
+  assert.equal(r.buf.length, size);
+  assert.ok(Date.now() - t0 >= 1200, 'download finished too fast for the pace limit: ' + (Date.now() - t0) + ' ms');
+  server.closeAllConnections();
+  server.close();
+});
+
+test('retries a failed download once even without hedging', async () => {
+  let calls = 0;
+  const server = await serve((req, res) => {
+    calls++;
+    if (calls === 1) return res.socket.destroy();
+    res.writeHead(200, { 'Content-Length': 2 });
+    res.end('ok');
+  });
+  const client = createClient({ userAgent: 't', timeoutMs: 2000 });
+  const buf = await new Promise((resolve, reject) => client.hedgedFetch('http://127.0.0.1:' + server.address().port + '/r', [],
+    (err, b) => (err ? reject(err) : resolve(b))));
+  assert.equal(buf.toString(), 'ok');
+  assert.equal(calls, 2);
+  server.closeAllConnections();
+  server.close();
+});
+
+test('closes idle kept-alive connections', async () => {
+  let sockets = 0;
+  const server = await serve((req, res) => { res.writeHead(200, { 'Content-Length': 2 }); res.end('ok'); });
+  server.on('connection', (s) => { sockets++; s.on('close', () => { sockets--; }); });
+  const client = createClient({ userAgent: 't', timeoutMs: 2000 });
+  await get(client, 'http://127.0.0.1:' + server.address().port + '/k');
+  await new Promise((r) => setTimeout(r, 50));
+  assert.equal(sockets, 1, 'connection is kept alive after the request');
+  assert.equal(client.closeIdle(60000), 0, 'recently used host keeps its connection');
+  assert.equal(client.closeIdle(-1), 1);
+  await new Promise((r) => setTimeout(r, 50));
+  assert.equal(sockets, 0);
+  server.close();
+});
+
 test('hedged fetch wins with the faster attempt', async () => {
   let calls = 0;
   const server = await serve((req, res) => {
