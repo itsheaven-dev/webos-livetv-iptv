@@ -1,0 +1,51 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1200 520" role="img" aria-label="webOS Live TV IPTV - internet channels inside the stock Live TV app (illustration)">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b0f19"/>
+      <stop offset="1" stop-color="#151b2e"/>
+    </linearGradient>
+    <linearGradient id="screen" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1d2740"/>
+      <stop offset="1" stop-color="#0e1424"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="0" y1="0" x2="1" y2="0">
+      <stop offset="0" stop-color="#e6007e"/>
+      <stop offset="1" stop-color="#ff5a5f"/>
+    </linearGradient>
+  </defs>
+  <rect width="1200" height="520" fill="url(#bg)"/>
+  <text x="60" y="92" fill="#f5f7fb" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="52" font-weight="300" letter-spacing="6">IPTV BRIDGE</text>
+  <text x="62" y="128" fill="#9aa6c2" font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="20">for rooted LG webOS TVs</text>
+  <rect x="60" y="148" width="1080" height="3" fill="#2a3352"/>
+
+  <!-- TV -->
+  <rect x="60" y="178" width="700" height="300" rx="10" fill="url(#screen)" stroke="#2f3a5c" stroke-width="2"/>
+  <g font-family="Segoe UI, Helvetica, Arial, sans-serif">
+    <rect x="90" y="388" width="640" height="66" rx="8" fill="#000" fill-opacity="0.55"/>
+    <rect x="90" y="388" width="8" height="66" rx="3" fill="url(#accent)"/>
+    <text x="116" y="431" fill="#ffffff" font-size="30" font-weight="600">801</text>
+    <text x="186" y="420" fill="#ffffff" font-size="20">Internet channel</text>
+    <text x="186" y="443" fill="#9aa6c2" font-size="15">HLS 720p · Live TV banner · CH+ / CH−</text>
+    <text x="640" y="431" fill="#9aa6c2" font-size="15">LIVE</text>
+    <circle cx="628" cy="426" r="5" fill="#ff5a5f"/>
+  </g>
+
+  <!-- channel list -->
+  <g font-family="Segoe UI, Helvetica, Arial, sans-serif" font-size="18">
+    <rect x="800" y="178" width="340" height="300" rx="10" fill="#10172a" stroke="#2f3a5c" stroke-width="2"/>
+    <text x="824" y="214" fill="#9aa6c2" font-size="14" letter-spacing="2">CHANNELS</text>
+    <g fill="#d8deeb">
+      <text x="824" y="252">98</text><text x="884" y="252">Broadcast channel</text>
+      <text x="824" y="290">99</text><text x="884" y="290">Broadcast channel</text>
+    </g>
+    <rect x="812" y="306" width="316" height="38" rx="6" fill="url(#accent)" fill-opacity="0.9"/>
+    <g fill="#ffffff">
+      <text x="824" y="332">801</text><text x="884" y="332">Internet channel</text>
+    </g>
+    <g fill="#d8deeb">
+      <text x="824" y="372">802</text><text x="884" y="372">Internet channel</text>
+      <text x="824" y="410">803</text><text x="884" y="410">Internet channel</text>
+      <text x="824" y="448">804</text><text x="884" y="448">Internet channel</text>
+    </g>
+  </g>
+</svg>

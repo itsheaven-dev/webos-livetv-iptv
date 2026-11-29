@@ -1,0 +1,40 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        node: [18, 20, 22]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+      - run: npm install --no-audit --no-fund
+      - run: npm run lint
+      - run: npm test
+
+  shell:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: shellcheck (POSIX sh, busybox target)
+        run: |
+          shellcheck --version
+          shellcheck -s sh -x install.sh uninstall.sh update.sh rollback.sh diagnose.sh \
+            bin/iptv-bridge scripts/lib/common.sh scripts/runtime/*.sh test/device/*.sh tools/*.sh
+      - name: busybox syntax check
+        run: |
+          sudo apt-get install -y busybox > /dev/null
+          for f in install.sh uninstall.sh update.sh rollback.sh diagnose.sh bin/iptv-bridge scripts/lib/common.sh scripts/runtime/*.sh test/device/*.sh; do
+            busybox sh -n "$f"
+          done

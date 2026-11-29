@@ -1,0 +1,37 @@
+#!/bin/sh
+# webOS Live TV IPTV command line.
+. "$(dirname "$(readlink -f "$0")")/../scripts/lib/common.sh"
+RUNTIME=$BRIDGE_HOME/scripts/runtime
+
+usage() {
+    cat << 'EOF'
+usage: iptv-bridge <command>
+  start | stop | restart        control the Live TV overlay and proxy
+  status                        proxy, overlay and memory status
+  import <file.m3u|URL> [--replace] [--start N]
+                                add channels from an M3U playlist (numbers never clash)
+  list                          list internet channels
+  remove <number>               remove one internet channel
+  detect                        device and compatibility report
+  baseline                      accept the current broadcast channel count after a rescan
+  logs                          follow proxy and player logs
+Changes to the channel list take effect after "iptv-bridge restart".
+EOF
+}
+
+cmd=${1:-}
+[ $# -gt 0 ] && shift
+case "$cmd" in
+    start) sh "$RUNTIME/start.sh" "$@" ;;
+    stop) sh "$RUNTIME/stop.sh" "$@" ;;
+    # the proxy is restarted too, so config.json changes take effect
+    restart) sh "$RUNTIME/stop.sh" --no-restart && sh "$RUNTIME/start.sh" "$@" ;;
+    status)
+        [ -f "$RUN_DIR/active" ] && echo "overlay: active" || echo "overlay: inactive"
+        echo "proxy:   $(api /status || echo 'not running')"
+        grep -E 'MemAvailable' /proc/meminfo ;;
+    import|list|remove|detect|baseline|validate) cli "$cmd" "$@" ;;
+    logs) tail -f "$RUN_DIR/proxy.log" "$RUN_DIR/player.log" ;;
+    ""|-h|--help|help) usage ;;
+    *) usage; exit 1 ;;
+esac

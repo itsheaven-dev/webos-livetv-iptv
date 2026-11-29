@@ -1,0 +1,31 @@
+name: Bug report
+description: Something does not work on a supported TV
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Please attach the output of `sh /var/lib/webosbrew/iptv-bridge/diagnose.sh`. Stream URLs are masked, but review the report before posting. Do not post paid or pirated playlists.
+  - type: input
+    id: model
+    attributes: { label: TV model, placeholder: "e.g. 49LK5730PVC" }
+    validations: { required: true }
+  - type: input
+    id: firmware
+    attributes: { label: Firmware and webOS version, placeholder: "e.g. 05.50.70, webOS TV Lite 4.4.3" }
+    validations: { required: true }
+  - type: input
+    id: version
+    attributes: { label: Bridge version, placeholder: "v0.1.0" }
+    validations: { required: true }
+  - type: textarea
+    id: what
+    attributes: { label: What happened and what did you expect? }
+    validations: { required: true }
+  - type: textarea
+    id: steps
+    attributes: { label: Steps to reproduce }
+  - type: textarea
+    id: report
+    attributes: { label: diagnose.sh output, render: text }
+    validations: { required: true }
