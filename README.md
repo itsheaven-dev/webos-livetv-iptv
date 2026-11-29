@@ -45,7 +45,7 @@ own hardware decoder plays them.
 2. The runtime looks at the TV, picks an adapter for its webOS generation and inserts a few lines into the stock
    Live TV QML. Each insertion point has to be found exactly once, otherwise nothing is patched.
 3. The patched files are bind-mounted over the originals and the Live TV UI is restarted.
-4. `IptvBridge.qml` adds the internet channels to the Live TV channel model and plays them from the local proxy.
+4. `IptvBridge.qml` adds the internet channels to the Live TV channel model and plays them from the local proxy:
 
 More: [architecture](docs/architecture.md), [proxy and HTTP API](docs/proxy.md).
 
