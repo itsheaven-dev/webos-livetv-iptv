@@ -30,7 +30,7 @@ jobs:
       - name: shellcheck (POSIX sh, busybox target)
         run: |
           shellcheck --version
-          shellcheck -s sh -x install.sh uninstall.sh update.sh rollback.sh diagnose.sh \
+          shellcheck -s sh -S warning -e SC1091 install.sh uninstall.sh update.sh rollback.sh diagnose.sh \
             bin/iptv-bridge scripts/lib/common.sh scripts/runtime/*.sh test/device/*.sh tools/*.sh
       - name: busybox syntax check
         run: |

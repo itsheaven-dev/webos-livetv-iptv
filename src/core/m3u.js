@@ -9,7 +9,7 @@ function parseAttributes(s) {
 
 // Returns [{ name, url, logo, group, tvgId, tvgChno }]
 function parseM3U(text) {
-  var lines = String(text).replace(/^﻿/, '').split(/\r?\n/), out = [], pending = null;
+  var lines = String(text).replace(/^\uFEFF/, '').split(/\r?\n/), out = [], pending = null;
   for (var i = 0; i < lines.length; i++) {
     var line = lines[i].trim();
     if (!line) continue;

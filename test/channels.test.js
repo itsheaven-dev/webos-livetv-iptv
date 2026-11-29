@@ -5,7 +5,7 @@ const { parseM3U } = require('../src/core/m3u');
 const channels = require('../src/core/channels');
 
 const M3U = [
-  '﻿#EXTM3U',
+  '\uFEFF#EXTM3U',
   '#EXTINF:-1 tvg-id="a.us" tvg-chno="5" tvg-logo="https://img.example/a.png" group-title="News, World",Alpha News',
   'https://a.example/live.m3u8',
   '#EXTINF:-1,Beta',

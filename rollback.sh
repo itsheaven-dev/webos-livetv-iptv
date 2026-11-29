@@ -21,7 +21,7 @@ rmdir "$RUN_DIR/proxy.lock" "$RUN_DIR/start.lock" 2> /dev/null
 
 # 3. optionally return to the previous installation
 if [ "${1:-}" = "--previous" ]; then
-    last=$(ls -d "$BRIDGE_HOME".previous-* 2> /dev/null | tail -n 1)
+    last=$(find "$(dirname "$BRIDGE_HOME")" -maxdepth 1 -name "$(basename "$BRIDGE_HOME").previous-*" 2> /dev/null | sort | tail -n 1)
     [ -n "$last" ] || die "no previous installation found"
     rm -rf "$BRIDGE_HOME.rolled-back"
     mv "$BRIDGE_HOME" "$BRIDGE_HOME.rolled-back" && mv "$last" "$BRIDGE_HOME"

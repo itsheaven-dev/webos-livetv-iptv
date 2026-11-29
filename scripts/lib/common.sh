@@ -4,6 +4,7 @@
 BRIDGE_HOME=${IPTV_BRIDGE_HOME:-/var/lib/webosbrew/iptv-bridge}
 RUN_DIR=${IPTV_BRIDGE_RUN:-/tmp/iptv-bridge}
 HBCHANNEL_DIR=/var/lib/webosbrew
+# shellcheck disable=SC2034 # used by the scripts that source this file
 INIT_LINK=$HBCHANNEL_DIR/init.d/79-iptv-bridge
 export IPTV_BRIDGE_HOME="$BRIDGE_HOME" IPTV_BRIDGE_RUN="$RUN_DIR"
 
